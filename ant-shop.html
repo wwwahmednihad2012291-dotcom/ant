@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجر النملة والعنكبوت</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, Tahoma, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+    }
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #1e293b;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 14px 35px rgba(0,0,0,0.45);
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+    }
+    .food-wallet {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-food { background: #f59e0b; color: #1c1917; }
+    .btn-hit { background: #ef4444; color: #ffffff; }
+    .btn-reset { background: #475569; color: #f8fafc; }
+    .btn-buy { background: #22c55e; color: #052e16; }
+    .btn-equip { background: #38bdf8; color: #082f49; }
+    .btn-active { background: #a855f7; color: #ffffff; }
+
+    .loadout-box {
+      margin-top: 14px;
+      background: #0f172a;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      line-height: 1.8;
+    }
+    .loadout-title { font-weight: 800; color: #38bdf8; margin-bottom: 6px; }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .price {
+      background: #334155;
+      color: #fde68a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .desc { font-size: 13px; color: #cbd5e1; margin: 0; }
+    .status-msg {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #172554;
+      color: #e0f2fe;
+      font-weight: 700;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="food-wallet">🍖 الأكل: <span id="foodCount">0</span></div>
+      <div class="actions">
+        <button class="btn-food" onclick="addFood(25)">+25 أكل (تجربة)</button>
+        <button class="btn-hit" onclick="simulateHit()">اختبار ضربة / فخ</button>
+        <button class="btn-reset" onclick="resetSave()">تصفير الحفظ</button>
+      </div>
+    </div>
+
+    <div class="loadout-box">
+      <div class="loadout-title">الشخصيات والميزات المفعّلة حالياً:</div>
+      <div>🐜 سكن النملة: <strong id="activeAnt">نملة عادية</strong></div>
+      <div>🕷️ سكن العنكبوت: <strong id="activeSpider">عنكبوت عادي</strong></div>
+      <div>👑 التاج: <strong id="activeCrown">غير مفعّل</strong></div>
+      <div>💖 قلوب لا نهائية: <strong id="activeHearts">غير مفعّل</strong></div>
+    </div>
+
+    <div class="shop-grid" id="shopGrid"></div>
+
+    <div class="status-msg" id="statusMsg">جاهز! اجمع أكلاً أو اشترِ أي عنصر من المتجر.</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ant_spider_shop_save_v1";
+
+    const SHOP_ITEMS = [
+      { id: "white_ant", name: "نملة بيضاء", price: 10, slot: "ant", desc: "سكن نملة بيضاء مميز أثناء الركض." },
+      { id: "crown", name: "تاج النملة أو العنكبوت", price: 50, slot: "crown", desc: "يضيف تاجاً فوق النملة أو العنكبوت." },
+      { id: "white_spider", name: "عنكبوت أبيض", price: 75, slot: "spider", desc: "سكن عنكبوت أبيض في أطوار العنكبوت." },
+      { id: "spiderman", name: "عنكبوت سبايدر مان", price: 100, slot: "spider", desc: "سكن عنكبوت سبايدر مان بستايل خاص." },
+      { id: "ant_suit", name: "قاط للنملة", price: 150, slot: "ant", desc: "يُلبس النملة قاطاً أنيقاً." },
+      { id: "spider_suit", name: "قاط للعنكبوت", price: 200, slot: "spider", desc: "يُلبس العنكبوت قاطاً رسمياً." },
+      { id: "red_ant", name: "النملة الحمراء", price: 250, slot: "ant", desc: "سكن النملة الحمراء القوي." },
+      { id: "infinite_hearts", name: "قلوب لا نهائية", price: 300, slot: "hearts", desc: "تعود بنفس النقطة عند الموت بدون مشهد نهاية." }
+    ];
+
+    const defaultState = {
+      food: 0,
+      owned: [],
+      equipped: {
+        ant: null,
+        spider: null,
+        crown: false,
+        hearts: false
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          food: Number(parsed.food) || 0,
+          owned: Array.isArray(parsed.owned) ? parsed.owned : [],
+          equipped: {
+            ant: parsed.equipped?.ant || null,
+            spider: parsed.equipped?.spider || null,
+            crown: Boolean(parsed.equipped?.crown),
+            hearts: Boolean(parsed.equipped?.hearts)
+          }
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function setMessage(text) {
+      document.getElementById("statusMsg").textContent = text;
+    }
+
+    function addFood(amount) {
+      state.food += amount;
+      saveState();
+      render();
+      setMessage(`تمت إضافة ${amount} من الأكل إلى رصيدك.`);
+    }
+
+    function buyItem(id) {
+      const item = SHOP_ITEMS.find(i => i.id === id);
+      if (!item || state.owned.includes(id)) return;
+      if (state.food < item.price) {
+        setMessage(`تحتاج ${item.price - state.food} أكل إضافي لشراء "${item.name}".`);
+        return;
+      }
+      state.food -= item.price;
+      state.owned.push(id);
+      equipItem(id, true);
+      saveState();
+      render();
+      setMessage(`مبروك! اشتريت وفعّلت "${item.name}".`);
+    }
+
+    function equipItem(id, silent = false) {
+      const item = SHOP_ITEMS.find(i => i.id === id);
+      if (!item || !state.owned.includes(id)) return;
+
+      if (item.slot === "ant") {
+        state.equipped.ant = state.equipped.ant === id ? null : id;
+      } else if (item.slot === "spider") {
+        state.equipped.spider = state.equipped.spider === id ? null : id;
+      } else if (item.slot === "crown") {
+        state.equipped.crown = !state.equipped.crown;
+      } else if (item.slot === "hearts") {
+        state.equipped.hearts = !state.equipped.hearts;
+      }
+
+      saveState();
+      render();
+      if (!silent) {
+        setMessage(`تم تحديث حالة "${item.name}".`);
+      }
+    }
+
+    function isEquipped(item) {
+      if (item.slot === "ant") return state.equipped.ant === item.id;
+      if (item.slot === "spider") return state.equipped.spider === item.id;
+      if (item.slot === "crown") return state.equipped.crown;
+      if (item.slot === "hearts") return state.equipped.hearts;
+      return false;
+    }
+
+    function simulateHit() {
+      if (state.equipped.hearts) {
+        setMessage("💖 قلوب لا نهائية مفعّلة! رجعت بنفس النقطة فوراً بدون مشهد نهاية.");
+      } else {
+        setMessage("💀 تعرضت لضربة! بدون قلوب لا نهائية هنا يظهر مشهد الخسارة أو نهاية الجولة.");
+      }
+    }
+
+    function resetSave() {
+      state = structuredClone(defaultState);
+      saveState();
+      render();
+      setMessage("تم تصفير الحفظ والعودة للبداية.");
+    }
+
+    function getItemName(id, fallback) {
+      const found = SHOP_ITEMS.find(i => i.id === id);
+      return found ? found.name : fallback;
+    }
+
+    function render() {
+      document.getElementById("foodCount").textContent = state.food;
+      document.getElementById("activeAnt").textContent = getItemName(state.equipped.ant, "نملة عادية");
+      document.getElementById("activeSpider").textContent = getItemName(state.equipped.spider, "عنكبوت عادي");
+      document.getElementById("activeCrown").textContent = state.equipped.crown ? "مفعّل ✅" : "غير مفعّل";
+      document.getElementById("activeHearts").textContent = state.equipped.hearts ? "مفعّل ✅" : "غير مفعّل";
+
+      const grid = document.getElementById("shopGrid");
+      grid.innerHTML = "";
+
+      for (const item of SHOP_ITEMS) {
+        const owned = state.owned.includes(item.id);
+        const equipped = isEquipped(item);
+        const canAfford = state.food >= item.price;
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        let btnHtml = "";
+        if (!owned) {
+          btnHtml = `<button class="btn-buy" ${canAfford ? "" : "disabled"} onclick="buyItem('${item.id}')">${canAfford ? "شراء" : "أكل غير كافٍ"}</button>`;
+        } else if (equipped) {
+          btnHtml = `<button class="btn-active" onclick="equipItem('${item.id}')">مفعّل ✅ (إلغاء)</button>`;
+        } else {
+          btnHtml = `<button class="btn-equip" onclick="equipItem('${item.id}')">تفعيل</button>`;
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="card-head">
+              <span>${item.name}</span>
+              <span class="price">🍖 ${item.price}</span>
+            </div>
+            <p class="desc">${item.desc}</p>
+          </div>
+          ${btnHtml}
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
