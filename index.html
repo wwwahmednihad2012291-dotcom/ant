@@ -89,7 +89,6 @@
     .btn-shop { background: #f59e0b; color: #1c1917; }
     .btn-ghost { background: #334155; color: #f8fafc; }
     .btn-active { background: #a855f7; color: #ffffff; }
-    .btn-danger { background: #ef4444; color: #ffffff; }
 
     .hud {
       display: grid;
@@ -220,11 +219,10 @@
       <div class="title">🐜 مغامرة النملة والعنكبوت</div>
       <div class="badges">
         <div class="badge food-badge">🍖 الأكل: <span id="globalFood">0</span></div>
-        <div class="badge hearts-badge" id="globalHearts">💖 قلوب عادية</div>
+        <div class="badge hearts-badge" id="globalHearts">💔 قلوب عادية</div>
       </div>
     </div>
 
-    <!-- القائمة الرئيسية -->
     <section id="menuScreen" class="screen active">
       <p style="margin:0; color:#cbd5e1; font-size:14px; line-height:1.7;">
         اختار العالم اللي تريد تبدأ بيه، اجمع الأكل وطور شكلك أو اشتري قلوب لا نهائية من المتجر! (الكيبورد: <strong>سهم فوق / W</strong> للقفز، <strong>سهم تحت / S</strong> للتدنك).
@@ -261,20 +259,18 @@
       </div>
     </section>
 
-    <!-- شاشة اللعب -->
     <section id="gameScreen" class="screen">
       <div class="hud">
         <div class="hud-box">الخطوات<span id="hudSteps">0</span></div>
         <div class="hud-box">السرعة/ثانية<span id="hudSpeed">10</span></div>
         <div class="hud-box">أكل الجولة<span id="hudFood">0</span></div>
-        <div class="hud-box" id="hudExtraBox">الحالة<span id="hudExtra">ركض</span></div>
+        <div class="hud-box">الحالة<span id="hudExtra">ركض</span></div>
       </div>
 
       <div class="stage-wrap">
         <div class="banner" id="stageBanner">يابوي! اركض وتجاوز العقبات</div>
         <canvas id="gameCanvas" width="760" height="330"></canvas>
 
-        <!-- شبكة الثلث الثاني -->
         <div class="net-overlay" id="netOverlay">
           <div class="net-box">
             <div style="font-size:17px; font-weight:800; color:#fde68a;">🕸️ جاء جيش النمل!</div>
@@ -284,7 +280,6 @@
           </div>
         </div>
 
-        <!-- نافذة الفوز أو الخسارة -->
         <div class="modal" id="endModal">
           <div class="modal-card">
             <h2 id="modalTitle">نهاية الجولة</h2>
@@ -305,7 +300,6 @@
       </div>
     </section>
 
-    <!-- شاشة المتجر -->
     <section id="shopScreen" class="screen">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <h3 style="margin:0; color:#fbbf24;">🛒 متجر السكنات والميزات</h3>
@@ -373,11 +367,7 @@
     function updateHeaderBadges() {
       document.getElementById("globalFood").textContent = save.food;
       const hb = document.getElementById("globalHearts");
-      if (save.equipped.hearts) {
-        hb.textContent = "💖 قلوب لا نهائية";
-      } else {
-        hb.textContent = "💔 قلوب عادية";
-      }
+      hb.textContent = save.equipped.hearts ? "💖 قلوب لا نهائية" : "💔 قلوب عادية";
     }
 
     function showScreen(id) {
@@ -475,7 +465,6 @@
       }
     }
 
-    // --- محرك اللعب ---
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const GROUND_Y = 265;
@@ -501,13 +490,11 @@
       obstacles: [],
       pickups: [],
       spawnTimer: 0,
-      // للثلث الثاني (الشبكة)
       netActive: false,
       netTimer: 0,
       nextNetStep: 1250,
-      // للثلث الثالث (3 مسارات حمراء)
       laneHazardTimer: 0,
-      laneHazardState: "idle", // "idle" | "warning" | "strike"
+      laneHazardState: "idle",
       redLanes: []
     };
 
@@ -609,30 +596,25 @@
     });
 
     function computeCurrentSpeed() {
-      if (game.world === 1) {
-        const ratio = Math.min(1, game.steps / 1000);
-        return +(10 + ratio * 5).toFixed(1); // 10 -> 15
-      }
-      if (game.world === 2) {
-        const ratio = Math.min(1, game.steps / 2000);
-        return +(12 + ratio * 8).toFixed(1); // 12 -> 20
-      }
-      const ratio = Math.min(1, game.steps / 3000);
-      return +(11 + ratio * 7).toFixed(1); // 11 -> 18
+      if (game.world === 1) return +(10 + Math.min(1, game.steps / 1000) * 5).toFixed(1);
+      if (game.world === 2) return +(12 + Math.min(1, game.steps / 2000) * 8).toFixed(1);
+      return +(11 + Math.min(1, game.steps / 3000) * 7).toFixed(1);
     }
 
     function updateBanner() {
       const b = document.getElementById("stageBanner");
       if (game.world === 1) {
-        if (game.steps <= 500) b.textContent = "🏠 العالم 1 (النصف الأول 0-500): العنكبوت يلحقك! اجمع أكل";
-        else b.textContent = "🐛 العالم 1 (النصف الثاني 501-1000): اجمع 10 دودات قبل 950!";
+        b.textContent = game.steps <= 500
+          ? "🏠 العالم 1 (0-500): العنكبوت يلحقك! اجمع أكل"
+          : "🐛 العالم 1 (501-1000): اجمع 10 دودات قبل 950!";
       } else if (game.world === 2) {
-        if (game.steps <= 1000) b.textContent = "🦖 العالم 2 (1-1000): صراصير أرضية وأكل (شاشة عريضة)";
-        else b.textContent = "🦟 العالم 2 (1001-2000): صراصير طائرة وأكل!";
+        b.textContent = game.steps <= 1000
+          ? "🦖 العالم 2 (1-1000): صراصير أرضية وأكل"
+          : "🦟 العالم 2 (1001-2000): صراصير طائرة وأكل!";
       } else {
-        if (game.steps <= 1000) b.textContent = "⚡ المطاردة - الثلث الأول (1-1000): اركض وتجاوز العقبات";
-        else if (game.steps <= 2000) b.textContent = "🐜 المطاردة - الثلث الثاني: جاء جيش النمل! استعد للشبكة";
-        else b.textContent = "🦶 المطاردة - الثلث الثالث: دخلت النملة إلى حجرها! انتبه للمسارات الحمراء";
+        if (game.steps <= 1000) b.textContent = "⚡ المطاردة (1-1000): اركض وتجاوز العقبات";
+        else if (game.steps <= 2000) b.textContent = "🐜 المطاردة (1001-2000): جاء جيش النمل! استعد للشبكة";
+        else b.textContent = "🦶 المطاردة (2001-3000): دخلت النملة إلى حجرها! انتبه للأحمر";
       }
     }
 
@@ -654,48 +636,33 @@
       const pxSpeed = game.speedStepsPerSec * 36;
 
       if (game.world === 1) {
-        // أكل على الأرض
         if (Math.random() < 0.55) {
           game.pickups.push({ type: "food", x: 780, y: GROUND_Y - 14, r: 10, vx: pxSpeed });
         }
-        // دود بالنصف الثاني (تظهر بين 520 و 940 بحدود 25 دودة)
         if (game.steps > 520 && game.steps < 940 && game.wormsSpawnedInHalf2 < 25 && Math.random() < 0.45) {
           game.wormsSpawnedInHalf2++;
           game.pickups.push({ type: "worm", x: 790, y: GROUND_Y - 12, r: 12, vx: pxSpeed });
         }
-        // عقبات: 0 أرضية، 1 خيط عنكبوت بنص الجسم، 2 شباك عنكبوت
         const kind = Math.floor(Math.random() * 3);
-        if (kind === 0) {
-          game.obstacles.push({ kind: "low", x: 780, y: GROUND_Y - 24, w: 28, h: 24, vx: pxSpeed });
-        } else if (kind === 1) {
-          game.obstacles.push({ kind: "thread", x: 780, y: GROUND_Y - 46, w: 34, h: 18, vx: pxSpeed });
-        } else {
-          game.obstacles.push({ kind: "web", x: 780, y: GROUND_Y - 58, w: 36, h: 58, vx: pxSpeed });
-        }
+        if (kind === 0) game.obstacles.push({ kind: "low", x: 780, y: GROUND_Y - 24, w: 28, h: 24, vx: pxSpeed });
+        else if (kind === 1) game.obstacles.push({ kind: "thread", x: 780, y: GROUND_Y - 46, w: 34, h: 18, vx: pxSpeed });
+        else game.obstacles.push({ kind: "web", x: 780, y: GROUND_Y - 58, w: 36, h: 58, vx: pxSpeed });
       } else if (game.world === 2) {
         if (Math.random() < 0.6) {
           game.pickups.push({ type: "food", x: 780, y: GROUND_Y - 14, r: 10, vx: pxSpeed });
         }
         if (game.steps > 50) {
           const canFly = game.steps > 1000 && Math.random() < 0.4;
-          if (canFly) {
-            game.obstacles.push({ kind: "fly_roach", x: 780, y: GROUND_Y - 62, w: 34, h: 20, vx: pxSpeed * 1.05 });
-          } else {
-            game.obstacles.push({ kind: "sleep_roach", x: 780, y: GROUND_Y - 22, w: 38, h: 22, vx: pxSpeed });
-          }
+          if (canFly) game.obstacles.push({ kind: "fly_roach", x: 780, y: GROUND_Y - 62, w: 34, h: 20, vx: pxSpeed * 1.05 });
+          else game.obstacles.push({ kind: "sleep_roach", x: 780, y: GROUND_Y - 22, w: 38, h: 22, vx: pxSpeed });
         }
       } else {
-        // العالم الثالث (مطاردة)
         if (Math.random() < 0.5) {
           game.pickups.push({ type: "food", x: 780, y: GROUND_Y - 14, r: 10, vx: pxSpeed });
         }
         if (game.steps <= 2000) {
-          const kind = Math.random() < 0.5 ? "low" : "thread";
-          if (kind === "low") {
-            game.obstacles.push({ kind: "low", x: 780, y: GROUND_Y - 24, w: 28, h: 24, vx: pxSpeed });
-          } else {
-            game.obstacles.push({ kind: "thread", x: 780, y: GROUND_Y - 46, w: 34, h: 18, vx: pxSpeed });
-          }
+          if (Math.random() < 0.5) game.obstacles.push({ kind: "low", x: 780, y: GROUND_Y - 24, w: 28, h: 24, vx: pxSpeed });
+          else game.obstacles.push({ kind: "thread", x: 780, y: GROUND_Y - 46, w: 34, h: 18, vx: pxSpeed });
         }
       }
     }
@@ -720,7 +687,7 @@
       } else if (deathReason === "w3_part1") {
         showModal("💫 انضربت بالمطاردة!", "خسرت في الثلث الأول: انضربت، وبعدها طلع مشهد العنكبوت بالمستشفى دايخ!", false);
       } else if (deathReason === "w3_part2") {
-        showModal("🐜 أكلوك النمل!", "خسرت في الثلث الثاني: جيش النمل والقفزة وصلوا قبلك وأكلوك!", false);
+        showModal("🐜 أكلوك النمل!", "خسرت في الثلث الثاني: جيش النمل وصل قبلك وأكلوك!", false);
       } else if (deathReason === "w3_part3") {
         showModal("🗑️ بالزبالة!", "خسرت في الثلث الثالث: الرجل البشرية داست على المسار الأحمر وانرميت بالزبالة!", false);
       }
@@ -728,7 +695,7 @@
 
     function handleWin() {
       if (game.world === 1) {
-        showModal("🎉 مبروك! دخلت جحرك بسلام!", "جمعت الدود ووصلت 1000 خطوة في العالم الأول! تقدر تنتقل للعالم الثاني أو المتجر.", true);
+        showModal("🎉 مبروك! دخلت جحرك بسلام!", "جمعت الدود ووصلت 1000 خطوة في العالم الأول!", true);
       } else if (game.world === 2) {
         showModal("🕷️ ضربت الباب وتحولت لعنكبوت!", "وصلت 2000 خطوة! ضربت الباب على العنكبوت وتحولت أنت لعنكبوت!", true);
       } else {
@@ -743,7 +710,6 @@
         game.player.invulnTimer = Math.max(0, game.player.invulnTimer - dt);
       }
 
-      // معالجة شبكة الثلث الثاني في العالم الثالث
       if (game.netActive) {
         game.netTimer -= dt;
         document.getElementById("netTimer").textContent = `${Math.max(0, game.netTimer).toFixed(1)}s`;
@@ -762,18 +728,15 @@
         game.stepAccumulator -= wholeSteps;
       }
 
-      // تحقق من فحص الدود قبل الخطوة 950 في العالم الأول
       if (game.world === 1 && game.steps >= 950 && game.wormsCollected < 10) {
-        showModal("🐛 فاتك الدود!", `وصلت الخطوة 950 وجمعت ${game.wormsCollected} دودات فقط من أصل 10 للزعيم!`, false);
+        showModal("🐛 فاتك الدود!", `وصلت الخطوة 950 وجمعت ${game.wormsCollected} دودات فقط من أصل 10!`, false);
         return;
       }
 
-      // تحقق من الوصول لنهاية العالم
       if (game.world === 1 && game.steps >= 1000) { handleWin(); return; }
       if (game.world === 2 && game.steps >= 2000) { handleWin(); return; }
       if (game.world === 3 && game.steps >= 3000) { handleWin(); return; }
 
-      // تفعيل الشبكة في الثلث الثاني (بين 1050 و 1950)
       if (game.world === 3 && game.steps > 1050 && game.steps < 1950 && game.steps >= game.nextNetStep) {
         game.nextNetStep += 320;
         game.netActive = true;
@@ -782,14 +745,12 @@
         return;
       }
 
-      // معالجة الثلث الثالث (2001 - 3000): 3 أسطر/مسارات تتلون أحمر ثانيتين ثم ضربة قدم
       if (game.world === 3 && game.steps > 2000) {
         if (game.laneHazardState === "idle") {
           game.laneHazardTimer += dt;
           if (game.laneHazardTimer >= 1.2) {
             game.laneHazardTimer = 0;
             game.laneHazardState = "warning";
-            // اختيار مسار أو مسارين من 3 مسارات (0: علوي/قفز، 1: وسط/ركض، 2: سفلي/تدنك)
             const pool = [0, 1, 2];
             const count = Math.random() < 0.5 ? 1 : 2;
             game.redLanes = [];
@@ -803,7 +764,6 @@
           if (game.laneHazardTimer >= 2.0) {
             game.laneHazardTimer = 0;
             game.laneHazardState = "strike";
-            // تحديد مسار اللاعب الحالي: 0 إذا قفز، 2 إذا تدنك، 1 إذا عادي
             const playerLane = game.player.jumping ? 0 : game.player.ducking ? 2 : 1;
             if (game.redLanes.includes(playerLane)) {
               handleHit("w3_part3");
@@ -820,7 +780,6 @@
         }
       }
 
-      // فيزياء القفز
       if (game.player.jumping) {
         game.player.y += game.player.vy * dt;
         game.player.vy += 1450 * dt;
@@ -831,7 +790,6 @@
         }
       }
 
-      // توليد العقبات والأكل
       game.spawnTimer -= dt;
       if (game.spawnTimer <= 0) {
         spawnWorldEntities();
@@ -839,7 +797,6 @@
         game.spawnTimer = baseInterval + Math.random() * 0.45;
       }
 
-      // تحريك وجمع الأكل والدود
       const pBox = getPlayerHitbox();
       for (let i = game.pickups.length - 1; i >= 0; i--) {
         const pk = game.pickups[i];
@@ -861,7 +818,6 @@
         if (pk.x < -30) game.pickups.splice(i, 1);
       }
 
-      // تحريك العقبات والتصادم
       for (let i = game.obstacles.length - 1; i >= 0; i--) {
         const ob = game.obstacles[i];
         ob.x -= ob.vx * dt;
@@ -883,12 +839,7 @@
 
     function getPlayerHitbox() {
       const h = game.player.ducking && !game.player.jumping ? 18 : 34;
-      return {
-        x: game.player.x - 16,
-        y: game.player.y - h,
-        w: 32,
-        h
-      };
+      return { x: game.player.x - 16, y: game.player.y - h, w: 32, h };
     }
 
     function rectsOverlap(a, b) {
@@ -898,7 +849,6 @@
     function drawScene() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // خلفية حسب العالم
       if (game.world === 1) {
         ctx.fillStyle = "#172033";
         ctx.fillRect(0, 0, canvas.width, GROUND_Y);
@@ -916,7 +866,6 @@
         ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
       }
 
-      // رسم 3 مسارات للثلث الثالث في العالم الثالث
       if (game.world === 3 && game.steps > 2000) {
         const laneY = [GROUND_Y - 78, GROUND_Y - 46, GROUND_Y - 16];
         for (let l = 0; l < 3; l++) {
@@ -932,18 +881,15 @@
         }
       }
 
-      // رسم العنكبوت المطارد في النصف الأول من العالم الأول
       if (game.world === 1 && game.steps <= 500) {
         drawSpiderCharacter(46, GROUND_Y - 16, 1.05);
       }
 
-      // رسم الأكل والدود
       for (const pk of game.pickups) {
         ctx.font = "20px sans-serif";
         ctx.fillText(pk.type === "food" ? "🍖" : "🐛", pk.x - 10, pk.y + 6);
       }
 
-      // رسم العقبات
       for (const ob of game.obstacles) {
         if (ob.kind === "low") {
           ctx.fillStyle = "#f97316";
@@ -970,7 +916,6 @@
         }
       }
 
-      // رسم اللاعب (النملة، أو عنكبوت بعد الفوز بالعالم الثاني)
       const blinkSkip = game.player.invulnTimer > 0 && Math.floor(game.player.invulnTimer * 16) % 2 === 0;
       if (!blinkSkip) {
         if (game.world === 2 && game.steps >= 2000) {
@@ -1046,4 +991,3 @@
   </script>
 </body>
 </html>
- 
